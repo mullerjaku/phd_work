@@ -15,9 +15,9 @@ The simulation uses **FetchReach-v4** (gymnasium-robotics, MuJoCo) with physical
 | `classes/` | Components of the motivational engine: curiosity (RND), novelty, effectance, competence, utility models and their ensemble/entropy, world model, goal manager |
 | `engine_goal_change.py` | Motivational engine in simulation, goal-change scenario (the goal moves behind a wall) |
 | `engine_wm_change.py` | Motivational engine in simulation, world-model-change scenario (the action mapping is rotated) |
-| `novelty_goal_change.py`, `novelty_wm_change.py` | Novelty-only baselines of the two scenarios |
+| `novelty_goal_change.py` | Novelty-only baseline, goal-change scenario |
 | `fanuc.py` | Motivational engine on a real FANUC robot arm (via `fanucpy`) |
-| `ablation/` | Unified, parametrised engine and the ablation study (8 variants x 3 scenarios x 20 seeds), see [`ablation/README.md`](ablation/README.md) |
+| `ablation/` | Unified, parametrised engine (all three scenarios, including `combined`) and the ablation study (8 variants x 3 scenarios x 20 seeds), see [`ablation/README.md`](ablation/README.md) |
 | `ablation_more_goals/` | Ablation with three goals (effect of interest and competence), see [`ablation_more_goals/README.md`](ablation_more_goals/README.md) |
 | `novelty_test/` | Novelty-only baseline in the unified engine, see [`novelty_test/README.md`](novelty_test/README.md) |
 | `sac/` | Model-free RL baselines: SAC + RND and SAC + HER, see [`sac/README.md`](sac/README.md) |
@@ -54,6 +54,9 @@ All commands are run from the repository root.
 # motivational engine in simulation (goal change / world-model change)
 python engine_goal_change.py
 python engine_wm_change.py
+
+# combined scenario (goal change + world-model change at once) runs in the unified engine
+python ablation/engine.py --scenario combined --variant full --seed 0 --out runs/combined/seed_000
 
 # ablation study: quick test, then the full study
 python ablation/run_ablation.py --quick
