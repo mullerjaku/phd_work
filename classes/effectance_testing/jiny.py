@@ -40,24 +40,16 @@ for c in contours:
         cv2.drawContours(mask, [c], 0, (255,255,255), -1)
         cv2.drawContours(filled_after, [c], 0, (0,255,0), -1)
 
-# # Vypište základní statistiky o masce
-# print("Mask shape:", mask.shape)  # Rozměry masky (výška, šířka, počet kanálů)
-# print("Mask dtype:", mask.dtype)  # Datový typ (např. uint8)
-# print("Unique values in mask:", np.unique(mask))  # Unikátní hodnoty (měly by být 0 nebo 255)
 
-# Spočítat počet pixelů s rozdíly
-difference_pixels = np.sum(mask > 0)  # Počet pixelů, které nejsou černé (0)
+# Number of differing pixels
+difference_pixels = np.sum(mask > 0)  # non-black pixels
 print("Number of difference pixels:", difference_pixels)
 
-# Vypočítat procento rozdílových pixelů vzhledem k celé masce
-total_pixels = mask.shape[0] * mask.shape[1]  # Celkový počet pixelů
+# Percentage of differing pixels in the whole mask
+total_pixels = mask.shape[0] * mask.shape[1]  # Total number of pixels
 percentage_difference = (difference_pixels / total_pixels) * 100
 print("Percentage of difference pixels: {:.2f}%".format(percentage_difference))
 
-# # Najít souřadnice nečerných oblastí (rozdílů)
-# non_zero_indices = np.transpose(np.nonzero(mask))  # Vrátí seznam (y, x) souřadnic
-# print("Coordinates of difference areas:", non_zero_indices[:10])  # Prvních 10 souřadnic
-# print("Total difference areas count:", len(non_zero_indices))  # Celkový počet rozdílů
 
 cv2.imshow('before', before)
 cv2.waitKey()

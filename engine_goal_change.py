@@ -1,4 +1,3 @@
-#TODO:
 import random
 import numpy as np
 import os
@@ -32,7 +31,7 @@ ums_file = os.path.join(current_dir, 'data', 'UMs_vals.json')
 traces_um = os.path.join(current_dir, 'data', 'Traces_UM.json')
 os.makedirs(os.path.join(current_dir, 'data'), exist_ok=True)
 os.makedirs(os.path.join(current_dir, 'models'), exist_ok=True)
-AREA_MAX_DISTANCE = 1 #0.995
+AREA_MAX_DISTANCE = 1
 FILE = final_goals
 FILENAME = final_data
 EXGOAL = extrin_goals
@@ -150,33 +149,33 @@ def hit_the_glass_3d(walls, p1, p2):
 
 def distance_point_to_aabb(point, box_min, box_max):
     """
-    Vypočítá nejmenší vzdálenost bodu od AABB kvádru.
-    Pokud je bod uvnitř, vrátí 0.
+    Shortest distance from a point to an axis-aligned box (AABB).
+    Returns 0 if the point lies inside.
     """
-    # Vypočítáme vzdálenost v každé ose (X, Y, Z)
-    # np.maximum(0, ...) zajistí, že pokud jsme "mezi" min a max, je složka 0.
+    # Distance along each axis (X, Y, Z)
+    # np.maximum(0, ...) makes the component 0 when the point lies between min and max
     dx = np.maximum(0, np.maximum(box_min[0] - point[0], point[0] - box_max[0]))
     dy = np.maximum(0, np.maximum(box_min[1] - point[1], point[1] - box_max[1]))
     dz = np.maximum(0, np.maximum(box_min[2] - point[2], point[2] - box_max[2]))
     
-    # Celková vzdálenost je délka vektoru (dx, dy, dz)
+    # Total distance is the length of (dx, dy, dz)
     return np.sqrt(dx**2 + dy**2 + dz**2)
 
 def plot_aabb(ax, min_p, max_p, color='gray', alpha=0.3):
     x_min, y_min, z_min = min_p
     x_max, y_max, z_max = max_p
 
-    # Definice vrcholů
+    # Box vertices
     vertices = [
-        [[x_min, y_min, z_min], [x_max, y_min, z_min], [x_max, y_max, z_min], [x_min, y_max, z_min]], # Dolní stěna
-        [[x_min, y_min, z_max], [x_max, y_min, z_max], [x_max, y_max, z_max], [x_min, y_max, z_max]], # Horní stěna
-        [[x_min, y_min, z_min], [x_min, y_max, z_min], [x_min, y_max, z_max], [x_min, y_min, z_max]], # Levá
-        [[x_max, y_min, z_min], [x_max, y_max, z_min], [x_max, y_max, z_max], [x_max, y_min, z_max]], # Pravá
-        [[x_min, y_min, z_min], [x_max, y_min, z_min], [x_max, y_min, z_max], [x_min, y_min, z_max]], # Přední
-        [[x_min, y_max, z_min], [x_max, y_max, z_min], [x_max, y_max, z_max], [x_min, y_max, z_max]], # Zadní
+        [[x_min, y_min, z_min], [x_max, y_min, z_min], [x_max, y_max, z_min], [x_min, y_max, z_min]],  # bottom
+        [[x_min, y_min, z_max], [x_max, y_min, z_max], [x_max, y_max, z_max], [x_min, y_max, z_max]],  # top
+        [[x_min, y_min, z_min], [x_min, y_max, z_min], [x_min, y_max, z_max], [x_min, y_min, z_max]],  # left
+        [[x_max, y_min, z_min], [x_max, y_max, z_min], [x_max, y_max, z_max], [x_max, y_min, z_max]],  # right
+        [[x_min, y_min, z_min], [x_max, y_min, z_min], [x_max, y_min, z_max], [x_min, y_min, z_max]],  # front
+        [[x_min, y_max, z_min], [x_max, y_max, z_min], [x_max, y_max, z_max], [x_min, y_max, z_max]],  # back
     ]
 
-    # Vykreslení stěn
+    # Draw the walls
     poly = Poly3DCollection(vertices, alpha=alpha, facecolors=color, edgecolors='black')
     ax.add_collection3d(poly)
 
@@ -202,18 +201,16 @@ def main():
     # Initialize the environment
     env = gym.make('FetchReach-v4', render_mode='human', max_episode_steps=200)
     observation, info = env.reset()
-    # X-osa: ~1.05 → 1.55 (stůl), můžeš dát trošku širší prostor: 1.05 → 1.55
-	# Y-osa: ~0.4 → 1.1 (stůl), rozumně 0.4 → 1.1
-	# Z-osa: 0 → 0.9 (od stolu po limit), rozumné: 0.4 → 0.9
-    #d_\text{max} = \sqrt{2.0} \approx 1.4142
+    # Workspace: X ~1.05 -> 1.55 (table)
+	# Y ~0.4 -> 1.1 (table)
+	# Z 0 -> 0.9 (from the table to the limit)
     limits_min = np.array([1.05, 0.4, 0.4])
     limits_max = np.array([1.55, 1.1, 0.9])
     
 
-    #walls = [(20, 39, 50, 41), (70, 45, 72, 75)]
     obstacles_bounds = []
     obstacles_bounds.append({
-        'min': np.array([1.239 - 0.04, 0.6 - 0.13, 0.52 - 0.15]), #+0.03 všude
+        'min': np.array([1.239 - 0.04, 0.6 - 0.13, 0.52 - 0.15]),
         'max': np.array([1.239 + 0.04, 0.6 + 0.13, 0.52 + 0.15])
     })
 
@@ -231,7 +228,6 @@ def main():
     env.unwrapped.goal = desired_pos.copy()
     robot_pos = observation["achieved_goal"]
     
-    #Definitions
     dt = 0.04  # FetchReach uses 25 Hz → dt ~0.04 s
     p = 0 #epoch counter
     i = 0 #loop counter
@@ -251,6 +247,11 @@ def main():
     motivations = Motivations(FILE, FILENAME)
     json_manager = GoalManager(FILENAME)
     effactance_class = Effactance()
+    rnd = RNDModule(input_size=size_perception_space)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    world_model = WorldModel().to(device)
+    optimizer = torch.optim.Adam(world_model.parameters(), lr=3e-4, weight_decay=1e-5)
+    criterion = nn.MSELoss() 
 
     while True:
         if i == EPOCH_STEPS or (choice != "exploration" and thats_the_goal == True):
@@ -269,13 +270,13 @@ def main():
 
         robot_pos = observation["achieved_goal"]
 
-        #Definations
         i = 0
         loop_count = []
         actions_paths = []
         perception_paths = []
         best_um = []
         goal_found = False
+        predictor = AdaptivePredictor() #Reset predictor for weights for novelty-frustration and UM functions
         points_list_poses = np.empty((0, size_perception_space))
         points_list_frustration = np.empty((0, size_perception_space))
         
@@ -322,7 +323,7 @@ def main():
                 obj_in_grip_per = 0
                 #Pose move
                 pose_plan = robot_pos.copy()
-                # poslední hodnota (gripper) bude vždy 0.0
+                # the last value (gripper) is always 0.0
                 vel_action = np.concatenate([
                     np.random.uniform(low=-1, high=1, size=3),
                     np.array([0.0])
@@ -358,14 +359,12 @@ def main():
 
                 if choice == 'exploration':
                     method = 'cur'
-                    #prediction = rnd.compute_curiosity(reach_point)
-                    prediction = motivations.novelty(reach_point, points_list_poses)
+                    prediction = rnd.compute_curiosity(reach_point)
                 elif choice == 'exploration_path':
                     method = 'nu'
-                    prediction = motivations.novelty(reach_point, points_list_poses)
-                    #nov_number = motivations.novelty(reach_point, points_list_poses)
-                    #um_val = um_entropy.predict_entropy([reach_point])
-                    #prediction = predictor.predict(nov_number, um_val)
+                    nov_number = motivations.novelty(reach_point, points_list_poses)
+                    um_val = um_entropy.predict_entropy([reach_point])
+                    prediction = predictor.predict(nov_number, um_val)
                 else:
                     method = 'um'
                     prediction = trained_model.predict([reach_point])
@@ -374,7 +373,7 @@ def main():
 
                 point_move_list.append(to_list)
 
-            #Checking if list is empty or no
+            # Check if the list is empty
             if not point_move_list:
                 print("Empty list")
                 rand_action = np.random.uniform(low=-1.0, high=1.0, size=4)
@@ -431,25 +430,23 @@ def main():
                         ums_values_functions = um_entropy.predict_ums([reach_point_real])
                         best_um.append(ums_values_functions)
 
-                    if choice == 'exploration' or choice == 'exploration_path':
-                        points_list_poses = np.append(points_list_poses, [reach_point_real], axis=0) #Add the expected point in the list, not just points of this looop
+
+                    if choice == 'exploration_path':
+                        points_list_poses = np.append(points_list_poses, [reach_point_real], axis=0)  # Add the expected point to the list, not just points of this loop
+                        frust_number = motivations.compute_frustration(points_list_frustration, reach_point_real)
+                        predictor.update_weights(frust_number)
+                        points_list_frustration = np.append(points_list_frustration, [reach_point_real], axis=0)
                         if points_list_poses.shape[0] > 50:
                             points_list_poses = np.delete(points_list_poses, 0, axis=0)
-
-                    # if choice == 'exploration_path':
-                    #     points_list_poses = np.append(points_list_poses, [reach_point_real], axis=0) #Add the expected point in the list, not just points of this looop
-                    #     frust_number = motivations.compute_frustration(points_list_frustration, reach_point_real)
-                    #     predictor.update_weights(frust_number)
-                    #     points_list_frustration = np.append(points_list_frustration, [reach_point_real], axis=0)
-                    #     if points_list_poses.shape[0] > 50:
-                    #         points_list_poses = np.delete(points_list_poses, 0, axis=0)
-                    #     if points_list_frustration.shape[0] > 5:
-                    #         points_list_frustration = np.delete(points_list_frustration, 0, axis=0)
+                        if points_list_frustration.shape[0] > 5:
+                            points_list_frustration = np.delete(points_list_frustration, 0, axis=0)
 
                     perception_paths.append(reach_point_real)
                     action_path = np.array([x, y, z, gripp])
                     actions_paths.append(action_path)
                     loop_count.append(i)
+                    if choice == 'exploration':
+                        rnd.train_step(reach_point_real)
                     break
 
                 else:
@@ -478,7 +475,7 @@ def main():
                         for q in range(len(data_file)):
                             position_data = np.where(data_file[q] < 0.05)[0]
                             position_reach = np.where(reach_point_real < 0.05)[0]
-                            if np.array_equal(position_data, position_reach): #and easy_count0 == easy_count1:
+                            if np.array_equal(position_data, position_reach):
                                 goal_in = True
                                 break
                     if goal_in == False:
@@ -521,7 +518,7 @@ def main():
                     model = entry.get('model', None)
                     break
             results_array.append([p, choice, i, model])
-        np.savetxt("nov_0.txt", results_array, fmt="%s")
+        np.savetxt("cur_0.txt", results_array, fmt="%s")
 
         """Adding paths to existing goals"""
         json_manager = GoalManager(FILENAME)
@@ -531,7 +528,7 @@ def main():
             cp = 1
             competence.append(cp)
             delta_competence = motivations.competence_func(competence, PT=10)
-            new_perceptions = np.array(perception_paths) 
+            new_perceptions = np.array(perception_paths)
             new_paths = np.array(actions_paths)
             new_competence = np.array(competence)
             json_manager.add_new_goal(selected_goal, new_perceptions, new_paths, new_competence, delta_competence)
@@ -553,7 +550,7 @@ def main():
         if choice != "exploration" and len(competence_for_goal)>=20:
             last = np.array(competence_for_goal[-1])
             zeros_count = np.sum(last == 0)
-            if zeros_count >= 15 and cp == 0: #Maybe change to 10
+            if zeros_count >= 15 and cp == 0:
                 rnd = RNDModule(input_size=size_perception_space)
                 remove_goal_from_txt(FILE, selected_goal)
                 remove_goal_from_txt(EXGOAL, selected_goal)
@@ -640,7 +637,7 @@ def main():
         if p == 150:
             change = True
 
-        if p == 250:
+        if p == 500:
             env.close()
             break
 

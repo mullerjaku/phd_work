@@ -13,8 +13,10 @@ The simulation uses **FetchReach-v4** (gymnasium-robotics, MuJoCo) with physical
 | Path | Content |
 |---|---|
 | `classes/` | Components of the motivational engine: curiosity (RND), novelty, effectance, competence, utility models and their ensemble/entropy, world model, goal manager |
-| `ijcr.py`, `ijcr_wm.py` | Original engine scripts: goal-change and world-model-change scenarios |
-| `ijcr_nov.py`, `ijcr_wm_nov.py` | Novelty-only versions of the original scripts |
+| `engine_goal_change.py` | Motivational engine in simulation, goal-change scenario (the goal moves behind a wall) |
+| `engine_wm_change.py` | Motivational engine in simulation, world-model-change scenario (the action mapping is rotated) |
+| `novelty_goal_change.py`, `novelty_wm_change.py` | Novelty-only baselines of the two scenarios |
+| `fanuc.py` | Motivational engine on a real FANUC robot arm (via `fanucpy`) |
 | `ablation/` | Unified, parametrised engine and the ablation study (8 variants x 3 scenarios x 20 seeds), see [`ablation/README.md`](ablation/README.md) |
 | `ablation_more_goals/` | Ablation with three goals (effect of interest and competence), see [`ablation_more_goals/README.md`](ablation_more_goals/README.md) |
 | `novelty_test/` | Novelty-only baseline in the unified engine, see [`novelty_test/README.md`](novelty_test/README.md) |
@@ -42,14 +44,16 @@ python install_walls.py --check  # check only
 
 TD-MPC2 needs extra packages, see [`td_mpc2/README.md`](td_mpc2/README.md).
 
+`fanuc.py` additionally needs `pip install fanucpy` and a FANUC controller reachable over the network (see the next section).
+
 ## Quick start
 
 All commands are run from the repository root.
 
 ```bash
-# original engine (goal change / world-model change)
-python ijcr.py
-python ijcr_wm.py
+# motivational engine in simulation (goal change / world-model change)
+python engine_goal_change.py
+python engine_wm_change.py
 
 # ablation study: quick test, then the full study
 python ablation/run_ablation.py --quick
@@ -65,6 +69,21 @@ python novelty_test/run_novelty.py --quick
 ```
 
 All runners are resumable: finished runs are skipped when the same command is started again.
+
+## Real robot (FANUC)
+
+`fanuc.py` runs the same motivational engine on a physical FANUC arm instead of the MuJoCo simulation.
+The robot is controlled with [`fanucpy`](https://github.com/torayeff/fanucpy); poses, the workspace limits
+and the obstacle boxes are given in the robot base frame in millimetres.
+
+```bash
+pip install fanucpy
+python fanuc.py
+```
+
+Before running it, set the controller address in `main()` (`host`, `port`) and check that the workspace limits,
+obstacle boxes and object positions match your cell. The environment change happens after 50 repetitions
+and the run stops after 250.
 
 ## Experimental protocol
 

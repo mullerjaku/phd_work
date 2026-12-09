@@ -1,6 +1,6 @@
 # Ablation study (IJRR revize)
 
-Kód pro ablation study podle Reviewera 2. Engine je sjednocený port `ijcr.py` (změna cíle) a `ijcr_wm.py` (změna world modelu). V každé variantě je vypnutá jedna komponenta motivačního enginu. Původní skripty ani třídy v `classes/` se nemění.
+Kód pro ablation study podle Reviewera 2. Engine je sjednocený port `engine_goal_change.py` (změna cíle) a `engine_wm_change.py` (změna world modelu). V každé variantě je vypnutá jedna komponenta motivačního enginu. Původní skripty ani třídy v `classes/` se nemění.
 
 ## Spuštění
 
@@ -84,15 +84,15 @@ Rozhodovací logika je převzatá řádek po řádku. Liší se jen tyto body (v
 
 1. Kandidáti se hodnotí dávkově (jedno volání modelu pro všech 1000 kandidátů). Výsledné skóre je stejné, jen výpočet je mnohem rychlejší. Kontrola kolizí přes vektorizovaný slab test dává na 5000 náhodných segmentech stejné výsledky jako `hit_the_glass_3d`.
 2. Každý běh má vlastní složku s daty (`Goals.txt`, `Data.json`, `models/`…), takže běhy mohou jet paralelně.
-3. `full` obsahuje přepínání world modelu ve všech scénářích, jak architekturu popisuje článek. V `ijcr.py` (scénář goal) WM nebyl.
-4. Geometrický filtr po přepnutí na learned WM používá skutečnou rotaci (tak to dělá `ijcr_wm.py`), ale jen pokud je rotace opravdu aktivní.
+3. `full` obsahuje přepínání world modelu ve všech scénářích, jak architekturu popisuje článek. V `engine_goal_change.py` (scénář goal) WM nebyl.
+4. Geometrický filtr po přepnutí na learned WM používá skutečnou rotaci (tak to dělá `engine_wm_change.py`), ale jen pokud je rotace opravdu aktivní.
 5. Opravené pády: `data_and_usg` bez dat, ensemble bez trénovacích dat a `learned_goals_list` po zapomenutí cíle. Případné náhradní volby se počítají ve sloupci `fallbacks`.
 
 ## Nesoulad mezi kódem a článkem (k opravě v textu nebo kódu)
 
 - **Interest:** článek uvádí w = (0.5, 0.25, 0.1) a Int = w1·Nov **−** w2·ΔC + w3·(1−Div) s výběrem přes softmax + ε (Eq. 12). Kód používá (0.5, 0.5, 0.1), **+**ΔC a argmax s ε-greedy.
 - **Frustrace:** článek uvádí počáteční váhy 0.3/0.7, kód začíná na 0.0/1.0.
-- **Přepínání WM:** článek popisuje Eq. 1 (okno N = 200, podíl chyb > 0.5). `ijcr_wm.py` přepne po **prvním neúspěšném** epizodě s `reached_last == 0` a už nikdy nepřepne zpět. Engine umí obojí: `--set wm_trigger=error_window`. Výchozí je chování kódu.
+- **Přepínání WM:** článek popisuje Eq. 1 (okno N = 200, podíl chyb > 0.5). `engine_wm_change.py` přepne po **prvním neúspěšném** epizodě s `reached_last == 0` a už nikdy nepřepne zpět. Engine umí obojí: `--set wm_trigger=error_window`. Výchozí je chování kódu.
 - **Bezpečnost:** filtr kolizí není nezávislý na modelu. Před přepnutím používá lineární predikci, která je po rotaci chybná, a po přepnutí ground-truth rotaci (oracle). Pokud neprojde žádný kandidát, provede se náhodná nefiltrovaná akce. Metriky `collisions_post` a `unfiltered_post` to kvantifikují, což se hodí pro odpověď na safety připomínku.
 - Původní skripty běží 500 epoch se změnou v epoše 150, článek uvádí 200/100. Engine používá 200/100.
 

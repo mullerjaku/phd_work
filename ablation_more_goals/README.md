@@ -42,7 +42,7 @@ python ablation_more_goals/analyze_mg.py --scenario combined             # -> re
 1. **Vnímání** má 5 rozměrů: `[d_A, d_B, d_C, d_sklenice, dosaženo]`.
 2. **Identita cíle** se určuje stejně jako v původním kódu, tedy podle toho, který rozměr je < 0.05.
 3. V režimech exploration-path a improvement je epocha úspěšná **jen když robot dosáhne vybraného cíle**.
-4. **Přepínání mezi explorací (objevováním cílů) a učením** dělají váhy z původního `ijcr.py`: `x_exploration` = 60, `x_improvement` = 40, `choose_motivation` = softmax s měřítkem 10. Po každé epoše explorace, ve které se neobjeví nový cíl, se přesune 10 z `x_exploration` do `x_improvement`. V `ijcr.py` tuto volbu přebíjel řádek „když existuje cíl, vždy improvement“, takže by se další cíle nikdy neobjevily. Tady to přebití zůstává jen pro případ, kdy není znám žádný cíl. Aktuální `x_exploration` se loguje v `epochs.csv`.
+4. **Přepínání mezi explorací (objevováním cílů) a učením** dělají váhy z původního `engine_goal_change.py`: `x_exploration` = 60, `x_improvement` = 40, `choose_motivation` = softmax s měřítkem 10. Po každé epoše explorace, ve které se neobjeví nový cíl, se přesune 10 z `x_exploration` do `x_improvement`. V `engine_goal_change.py` tuto volbu přebíjel řádek „když existuje cíl, vždy improvement“, takže by se další cíle nikdy neobjevily. Tady to přebití zůstává jen pro případ, kdy není znám žádný cíl. Aktuální `x_exploration` se loguje v `epochs.csv`.
 
 ## Varianty
 

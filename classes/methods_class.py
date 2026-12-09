@@ -54,7 +54,6 @@ class Motivations:
         variance = np.sum(np.sum((updated_states - mean_state) ** 2, axis=1)) / M
         std_deviation = np.sqrt(variance)
 
-        # # Frustrace (F)
         frustration = 1 - std_deviation
         return frustration
 
@@ -90,7 +89,6 @@ class Motivations:
                 if interest_value > prev_interest:
                     prev_interest = interest_value
                     selected_goal = goal
-                #print("Curiosity value: ", interest_value)
 
         selected_goals_list = np.append(selected_goals_list, [selected_goal], axis=0)
         print("Selected goal: ", selected_goal)

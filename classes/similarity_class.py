@@ -8,11 +8,11 @@ from json_class import GoalManager
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# ===== Nastavení náhodného semene pro opakovatelnost =====
+# ===== Random seed for reproducibility =====
 class SeedManager:
     @staticmethod
     def set_seed(seed=42):
-        """Nastaví všechna náhodná semena pro reprodukovatelnost."""
+        """Set all random seeds for reproducibility."""
         np.random.seed(seed)
         random.seed(seed)
         torch.manual_seed(seed)
@@ -20,7 +20,6 @@ class SeedManager:
         torch.backends.cudnn.deterministic = True
         torch.backends.cudnn.benchmark = False
 
-#set_seed(42)
 
 class MLPEncoder(nn.Module):
     def __init__(self, input_dim=10, embedding_dim=5):
@@ -47,17 +46,17 @@ class Similarity:
         if traces is None or len(traces) == 0:
             return traces
             
-        # Najdeme všechny goals kromě current_goal
+        # All goals except current_goal
         pos_current_goal = np.where(current_goal < 0.006)[0]
         other_goals = [goal for goal in self.goals if not np.array_equal(np.where(goal < 0.006)[0], pos_current_goal)]
         
         last_goal_index = -1
         
-        # Projdeme traces od konce a hledáme poslední výskyt jakéhokoli goalu
+        # Walk the traces backwards and find the last occurrence of any goal
         for i in range(len(traces) - 1, -1, -1):
             trace = traces[i]
             
-            # Porovnáme s každým goalem (kromě current_goal)
+            # Compare with every goal (except current_goal)
             for goal in other_goals:
                 pos_trace = np.where(trace < 0.006)[0]
                 pos_goal = np.where(goal < 0.006)[0]
@@ -65,15 +64,15 @@ class Similarity:
                     last_goal_index = i
                     break
             
-            # Pokud jsme našli goal, ukončíme hledání
+            # Stop once a goal is found
             if last_goal_index != -1:
                 break
         
-        # Pokud jsme našli goal, vrátíme traces od následující pozice
+        # If a goal was found, return the traces after it
         if last_goal_index != -1:
             return traces[last_goal_index + 1:]
         
-        # Pokud nebyl nalezen žádný goal, vrátíme původní traces
+        # No goal found: return the original traces
         return traces
 
 
@@ -116,47 +115,21 @@ class Similarity:
         pairs = []
         n = similarity_matrix.shape[0]
         
-        # Projdeme všechny dvojice kromě diagonály
+        # All pairs except the diagonal
         for i in range(n):
-            for j in range(i + 1, n):  # j > i, abychom nebrali duplicity
+            for j in range(i + 1, n):  # j > i to skip duplicates
                 value = similarity_matrix[i, j].item()
                 pairs.append((i, j, value))
         
-        # Seřadíme podle hodnoty sestupně
+        # Sort in descending order
         pairs.sort(key=lambda x: x[2], reverse=True)
         
         return pairs
 
-# all_similarity_matrices = []
 
-# print("Počítám similarity matrices pro 100 různých seedů...")
+    
+    
+    
 
-# for i in range(100):
-#     # Nastavení jiného seeda pro každý cyklus
-#     set_seed(random.randint(0, 10000))
-#     tri = Similarity()
     
-#     # Přepočítání embeddings s novým seedem
-#     emb = tri.get_traces()
-    
-#     # Výpočet similarity matrix
-#     sim_matrix = tri.compute_similarity_matrix(emb)
-    
-#     if sim_matrix is not None:
-#         all_similarity_matrices.append(sim_matrix)
 
-# # Výpočet průměrné similarity matrix
-# if all_similarity_matrices:
-#     # Stack všech matrices a vypočítání průměru
-#     stacked_matrices = torch.stack(all_similarity_matrices)
-#     average_similarity_matrix = torch.mean(stacked_matrices, dim=0)
-    
-#     print("\nPrůměrná similarity matrix ze 100 běhů:")
-#     print(average_similarity_matrix)
-
-#     sorted_pairs = tri.get_sorted_pairs(average_similarity_matrix)
-#     print(f"\nNejpodobnější dvojice goalů:")
-#     for i, (idx1, idx2, similarity) in enumerate(sorted_pairs[:10]):
-#         print(f"{i+1}. Goal {idx1} - Goal {idx2}: {similarity:.4f}")
-# else:
-#     print("Nepodařilo se vypočítat žádné similarity matrices")

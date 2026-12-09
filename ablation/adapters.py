@@ -18,13 +18,13 @@ def seed_torch(seed):
 
 
 def make_rnd(input_size):
-    """Same module as in ijcr.py (RND, D=128, Adam lr=1e-3)."""
+    """Same module as in engine_goal_change.py (RND, D=128, Adam lr=1e-3)."""
     return RNDModule(input_size=input_size)
 
 
 class LearnedWM:
     """Learned forward model s_{t+1} = WM(s_t, a_t), trained online at every executed step
-    (identical set-up to ijcr_wm.py: Adam lr=3e-4, wd=1e-5, MSE on normalised coordinates)."""
+    (identical set-up to engine_wm_change.py: Adam lr=3e-4, wd=1e-5, MSE on normalised coordinates)."""
 
     def __init__(self, limits_min, limits_max):
         self.device = torch.device("cpu")

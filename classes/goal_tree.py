@@ -1,4 +1,3 @@
-"""TODO: přidat jak se vytvoří strom a následně případně řešit i více sub-goalů než 2"""
 import json
 import os
 import torch
@@ -16,7 +15,7 @@ class GoalTree:
         self.save_goal_tree()
 
     def build_tree_from_pnodes(self):
-        """Načti PNodes.json a vytvoř strom goal/subgoal struktury."""
+        """Load Pnodes.json and build the goal/subgoal tree."""
         if not os.path.exists(self.pnodes_path):
             return {"goals": []}
     
@@ -25,17 +24,17 @@ class GoalTree:
     
         tree = {"goals": []}
     
-        # pomocná rekurzivní funkce pro subgoaly
+        # Recursive helper for subgoals
         def build_subgoals(subnode, parent_name, level=1):
             """
-            subnode může být dict nebo list:
-            - dict: obsahuje vector a případně 'subgoals'
-            - list: více subgoalů
+            subnode is either a dict or a list:
+            - dict: holds a vector and optionally 'subgoals'
+            - list: several subgoals
             """
             subgoals_list = []
     
             if isinstance(subnode, list):
-                # víc subgoalů
+                # several subgoals
                 for i, s in enumerate(subnode, start=1):
                     sub_name = f"{parent_name} → Subgoal {i}"
                     subgoals_list.append({
@@ -44,7 +43,7 @@ class GoalTree:
                         "subgoals": build_subgoals(s.get("subgoal", []), sub_name, level+1)
                     })
             elif isinstance(subnode, dict):
-                # jeden subgoal
+                # single subgoal
                 sub_name = f"{parent_name} → Subgoal {level}"
                 subgoals_list.append({
                     "name": sub_name,
@@ -53,7 +52,7 @@ class GoalTree:
                 })
             return subgoals_list
     
-        # hlavní gólová smyčka
+        # main goal loop
         for idx, node in enumerate(pnodes, start=1):
             goal_name = f"Goal {idx}"
             goal_vec = node["goal"]
@@ -73,7 +72,7 @@ class GoalTree:
             json.dump(self.tree, f, ensure_ascii=False, indent=4)
 
     def merge_similar_goals(self, similarity_matrix, sorted_pairs, threshold=0.999):
-        """Sloučí góly se similarity > threshold."""
+        """Merge goals with similarity > threshold."""
         merged = set()
 
         for i, j, sim in sorted_pairs:
@@ -90,7 +89,7 @@ class GoalTree:
 
             merged_goal = {
                 "name": new_name,
-                "vector": goal_i["vector"],  # můžeme vzít první
+                "vector": goal_i["vector"],  # take the first one
                 "subgoals": new_subgoals
             }
 
@@ -117,16 +116,16 @@ if all_similarity_matrices:
     stacked_matrices = torch.stack(all_similarity_matrices)
     average_similarity_matrix = torch.mean(stacked_matrices, dim=0)
 
-    print("\nPrůměrná similarity matrix ze 100 běhů:")
+    print("\nMean similarity matrix over 100 runs:")
     print(average_similarity_matrix)
 
     sorted_pairs = tri.get_sorted_pairs(average_similarity_matrix)
-    print(f"\nNejpodobnější dvojice goalů:")
+    print("\nMost similar goal pairs:")
     for i, (idx1, idx2, similarity) in enumerate(sorted_pairs[:10]):
         print(f"{i+1}. Goal {idx1} - Goal {idx2}: {similarity:.4f}")
 
-    # vytvoř strom a slouč pokud je potřeba
+    # build the tree and merge goals if needed
     test.merge_similar_goals(average_similarity_matrix, sorted_pairs, threshold=0.999)
 
 else:
-    print("Nepodařilo se vypočítat žádné similarity matrices")
+    print("No similarity matrix could be computed")

@@ -33,7 +33,7 @@ class CertaintyEvaluator:
 
     def compute_trace_weight(self, p, trace_point, hlims):
         hjm = p - trace_point
-        L = self.bounds[:, 1] - self.bounds[:, 0]  # rozsahy dimenzí
+        L = self.bounds[:, 1] - self.bounds[:, 0]  # dimension ranges
         hnjm = [self.effective_distance(hjm[m], hlims[m]) / L[m] for m in range(len(hjm))]
         dcert = np.linalg.norm(hnjm)
         hjm_norm = hjm / L
@@ -78,40 +78,5 @@ class CertaintyEvaluator:
         return {"p_traces": p_traces, "w_traces": w_traces, "n_traces": n_traces}
     
 
-# json_manager = GoalManager("/home/citic_gii/my_intrinsic_motivation/data/Data.json")
-# selected_goal = [0.171651700163, 0.005259250315010401, 0.29360574386581373, 0.002886796630634839, 0.41779397487933095, 1.0, 0.0, 1.0] 
-# perception_for_goal_, paths_for_goal_, competence_for_goal_, delta_competences_for_goal_ = json_manager.collect_similar_goals(selected_goal)
-# lengths = [len(path) for path in perception_for_goal_]
-# min_index = np.argmin(lengths)
-# min_index = 0 #Pro test nastavuji na 1
-# shortest_path = np.array(perception_for_goal_[min_index])
 
-# evaluator = CertaintyEvaluator(dim_size=8)
-# temp_trained = np.array([
-#     [0.3154034476862483, 0.5360381805925384, 0.29415415576975734, 0.41564362139024863, 0.0009226986529072895, 0.0, 1.0, 1.0],
-#     [0.0020524509284181327, 0.31553038542606043, 0.38936512149904956, 0.23431858200615302, 0.31730576054417925, 1.0, 0.0, 1.0],
-#     [0.21163121140647775, 0.005259250315010404, 0.40351632403549714, 0.12371384056360793, 0.538282230524794, 1.0, 0.0, 1.0],
-#     [0.171651700163, 0.005259250315010401, 0.29360574386581373, 0.002886796630634839, 0.41779397487933095, 1.0, 0.0, 1.0],
-#     [0.16817437357151077, 0.1682396500902077, 0.29974123531166, 0.005739072817693105, 0.42187535923997993, 0.0, 0.0, 1.0],
-#     [0.41423271818385876, 0.4602122522386658, 0.00505523111345879, 0.2994150801271991, 0.29332546006768473, 0.0, 0.0, 1.0]
-# ])
-# list_of_c = []
-# for path in perception_for_goal_:
-#     for point in path:
-#         max_certainty = float('-inf')
-#         best_goal = None
-#         for trained_goal in temp_trained:
-#             traces=evaluator.get_traces_for_goal(trained_goal)
-#             p_traces = [trace for trace in traces["p_traces"] if trace]
-#             w_traces = [trace for trace in traces["w_traces"] if trace]
-#             n_traces = [trace for trace in traces["n_traces"] if trace]
-#             c = evaluator.calculate_certainty(point, p_traces=p_traces, n_traces=n_traces, w_traces=w_traces)
-#             if c < 0.6:
-#                 continue
-#             if c >= max_certainty:
-#                 max_certainty = c
-#                 best_goal = trained_goal
-#         if best_goal is not None:
-#             list_of_c.append(best_goal)
-# print("Cesty s nejvyšší jistotou:", list_of_c)
     

@@ -1,4 +1,3 @@
-#TODO:
 import random
 import numpy as np
 import os
@@ -19,9 +18,7 @@ from collections import deque
 import gymnasium as gym
 import gymnasium_robotics
 import mujoco
-
-import matplotlib.pyplot as plt
-from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+from scipy.spatial.transform import Rotation as Rot
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
 final_goals = os.path.join(current_dir, 'data', 'Goals.txt')
@@ -32,7 +29,7 @@ ums_file = os.path.join(current_dir, 'data', 'UMs_vals.json')
 traces_um = os.path.join(current_dir, 'data', 'Traces_UM.json')
 os.makedirs(os.path.join(current_dir, 'data'), exist_ok=True)
 os.makedirs(os.path.join(current_dir, 'models'), exist_ok=True)
-AREA_MAX_DISTANCE = 1 #0.995
+AREA_MAX_DISTANCE = 1
 FILE = final_goals
 FILENAME = final_data
 EXGOAL = extrin_goals
@@ -150,35 +147,17 @@ def hit_the_glass_3d(walls, p1, p2):
 
 def distance_point_to_aabb(point, box_min, box_max):
     """
-    Vypočítá nejmenší vzdálenost bodu od AABB kvádru.
-    Pokud je bod uvnitř, vrátí 0.
+    Shortest distance from a point to an axis-aligned box (AABB).
+    Returns 0 if the point lies inside.
     """
-    # Vypočítáme vzdálenost v každé ose (X, Y, Z)
-    # np.maximum(0, ...) zajistí, že pokud jsme "mezi" min a max, je složka 0.
+    # Distance along each axis (X, Y, Z)
+    # np.maximum(0, ...) makes the component 0 when the point lies between min and max
     dx = np.maximum(0, np.maximum(box_min[0] - point[0], point[0] - box_max[0]))
     dy = np.maximum(0, np.maximum(box_min[1] - point[1], point[1] - box_max[1]))
     dz = np.maximum(0, np.maximum(box_min[2] - point[2], point[2] - box_max[2]))
     
-    # Celková vzdálenost je délka vektoru (dx, dy, dz)
+    # Total distance is the length of (dx, dy, dz)
     return np.sqrt(dx**2 + dy**2 + dz**2)
-
-def plot_aabb(ax, min_p, max_p, color='gray', alpha=0.3):
-    x_min, y_min, z_min = min_p
-    x_max, y_max, z_max = max_p
-
-    # Definice vrcholů
-    vertices = [
-        [[x_min, y_min, z_min], [x_max, y_min, z_min], [x_max, y_max, z_min], [x_min, y_max, z_min]], # Dolní stěna
-        [[x_min, y_min, z_max], [x_max, y_min, z_max], [x_max, y_max, z_max], [x_min, y_max, z_max]], # Horní stěna
-        [[x_min, y_min, z_min], [x_min, y_max, z_min], [x_min, y_max, z_max], [x_min, y_min, z_max]], # Levá
-        [[x_max, y_min, z_min], [x_max, y_max, z_min], [x_max, y_max, z_max], [x_max, y_min, z_max]], # Pravá
-        [[x_min, y_min, z_min], [x_max, y_min, z_min], [x_max, y_min, z_max], [x_min, y_min, z_max]], # Přední
-        [[x_min, y_max, z_min], [x_max, y_max, z_min], [x_max, y_max, z_max], [x_min, y_max, z_max]], # Zadní
-    ]
-
-    # Vykreslení stěn
-    poly = Poly3DCollection(vertices, alpha=alpha, facecolors=color, edgecolors='black')
-    ax.add_collection3d(poly)
 
 def main():
     with open(FILENAME, 'w') as filex:
@@ -200,20 +179,23 @@ def main():
             os.remove(f)
 
     # Initialize the environment
+    axis = np.random.randn(3)
+    axis /= np.linalg.norm(axis)
+    angle = np.pi - np.random.uniform(0, np.deg2rad(10))  # 170–180°
+    R = Rot.from_rotvec(axis * angle).as_matrix()
+    R_inv = R.T
     env = gym.make('FetchReach-v4', render_mode='human', max_episode_steps=200)
     observation, info = env.reset()
-    # X-osa: ~1.05 → 1.55 (stůl), můžeš dát trošku širší prostor: 1.05 → 1.55
-	# Y-osa: ~0.4 → 1.1 (stůl), rozumně 0.4 → 1.1
-	# Z-osa: 0 → 0.9 (od stolu po limit), rozumné: 0.4 → 0.9
-    #d_\text{max} = \sqrt{2.0} \approx 1.4142
+    # Workspace: X ~1.05 -> 1.55 (table)
+	# Y ~0.4 -> 1.1 (table)
+	# Z 0 -> 0.9 (from the table to the limit)
     limits_min = np.array([1.05, 0.4, 0.4])
     limits_max = np.array([1.55, 1.1, 0.9])
     
 
-    #walls = [(20, 39, 50, 41), (70, 45, 72, 75)]
     obstacles_bounds = []
     obstacles_bounds.append({
-        'min': np.array([1.239 - 0.04, 0.6 - 0.13, 0.52 - 0.15]), #+0.03 všude
+        'min': np.array([1.239 - 0.04, 0.6 - 0.13, 0.52 - 0.15]),
         'max': np.array([1.239 + 0.04, 0.6 + 0.13, 0.52 + 0.15])
     })
 
@@ -231,7 +213,6 @@ def main():
     env.unwrapped.goal = desired_pos.copy()
     robot_pos = observation["achieved_goal"]
     
-    #Definitions
     dt = 0.04  # FetchReach uses 25 Hz → dt ~0.04 s
     p = 0 #epoch counter
     i = 0 #loop counter
@@ -239,6 +220,7 @@ def main():
     x_improvement = 40
     choice = 'exploration'
     change = False
+    world_model_try = False
     size_perception_space = (1 + 1 + 1) #distance + distance glasses + obj in grip
     selected_goals_list = np.empty((0, size_perception_space))
     learned_goals_list = np.empty((0, size_perception_space))
@@ -259,13 +241,6 @@ def main():
 
     while True:
         if i == EPOCH_STEPS or (choice != "exploration" and thats_the_goal == True):
-            if change == True:
-                ox = random.uniform(1.4, 1.45)
-                oy = random.uniform(0.45, 0.5)
-                oz = random.uniform(0.55, 0.6)
-                desired_pos = np.array([ox, oy, oz])
-                env.unwrapped.goal = desired_pos.copy()
-            else:
                 ox = random.uniform(1.05, 1.55)
                 oy = random.uniform(0.7, 1.1)
                 oz = random.uniform(0.5, 0.6)
@@ -274,7 +249,7 @@ def main():
 
         robot_pos = observation["achieved_goal"]
 
-        #Definations
+        fail_check = 0  # steps of this episode with a prediction error of the predefined model > 0.05
         i = 0
         loop_count = []
         actions_paths = []
@@ -321,6 +296,8 @@ def main():
                 delta_competence = None
 
             robot_pos = observation["achieved_goal"]
+            robot_pos_norm = (robot_pos - limits_min) / (limits_max - limits_min)
+            state_t = torch.tensor(robot_pos_norm, dtype=torch.float32, device=device).unsqueeze(0)
             points = 0
 
             while points < 1000:
@@ -328,47 +305,85 @@ def main():
                 obj_in_grip_per = 0
                 #Pose move
                 pose_plan = robot_pos.copy()
-                # poslední hodnota (gripper) bude vždy 0.0
+                # the last value (gripper) is always 0.0
                 vel_action = np.concatenate([
                     np.random.uniform(low=-1, high=1, size=3),
                     np.array([0.0])
                 ])
 
-                predicted_pos = pose_plan + vel_action[:3] * dt
-                future_point_pose = np.array([predicted_pos[0], predicted_pos[1], predicted_pos[2]])
-                if hit_the_glass_3d(obstacles_bounds, pose_plan, future_point_pose) or np.any(future_point_pose < limits_min) or np.any(future_point_pose > limits_max):
-                    continue
+                if world_model_try == True:
+                    vel_action_a = vel_action.copy()
+                    vel_action_a[:3] = R_inv @ vel_action_a[:3]
+                    predicted_pos = pose_plan + vel_action_a[:3] * dt
+                    future_point_pose = np.array([predicted_pos[0], predicted_pos[1], predicted_pos[2]])
+                    if hit_the_glass_3d(obstacles_bounds, pose_plan, future_point_pose) or np.any(future_point_pose < limits_min) or np.any(future_point_pose > limits_max):
+                        continue
 
-                distances = []
-                distances_move = []
-                distances_stat = []
+                    action_t = torch.tensor(vel_action[:3], dtype=torch.float32, device=device).unsqueeze(0)
+                    with torch.no_grad():
+                        pred_state_t = world_model(state_t, action_t)
+                    
+                    pred_state = torch.cat([pred_state_t.squeeze(0).detach()]).cpu().numpy()
+                    predicted_real = pred_state * (limits_max - limits_min) + limits_min
+                    future_point_pose = np.array([predicted_real[0], predicted_real[1], predicted_real[2]])
 
-                distance = np.linalg.norm(future_point_pose - desired_pos)
-                norm_distance = normalize(distance)
-                distances.append(norm_distance)
-                distances_move.append(norm_distance)
+                    distances = []
+                    distances_move = []
+                    distances_stat = []
 
-                distance = np.linalg.norm(future_point_pose - static_obj_glass)
-                norm_distance = normalize(distance)
-                distances.append(norm_distance)
-                distances_stat.append(norm_distance)
+                    distance = np.linalg.norm(future_point_pose - desired_pos)
+                    norm_distance = normalize(distance)
+                    distances.append(norm_distance)
+                    distances_move.append(norm_distance)
 
-                dist_array = np.array(distances)
-                dist_array_move = np.array(distances_move)
-                dist_array_stat = np.array(distances_stat)
+                    distance = np.linalg.norm(future_point_pose - static_obj_glass)
+                    norm_distance = normalize(distance)
+                    distances.append(norm_distance)
+                    distances_stat.append(norm_distance)
 
-                if np.any(dist_array_move < 0.05):
-                    obj_in_grip_per = 1
+                    dist_array = np.array(distances)
+                    dist_array_move = np.array(distances_move)
+                    dist_array_stat = np.array(distances_stat)
 
-                reach_point = np.array([*distances, obj_in_grip_per])
+                    if np.any(dist_array_move < 0.05):
+                        obj_in_grip_per = 1
+
+                    reach_point = np.array([*distances, obj_in_grip_per])
+
+                else:
+                    predicted_pos = pose_plan + vel_action[:3] * dt
+                    future_point_pose = np.array([predicted_pos[0], predicted_pos[1], predicted_pos[2]])
+                    if hit_the_glass_3d(obstacles_bounds, pose_plan, future_point_pose) or np.any(future_point_pose < limits_min) or np.any(future_point_pose > limits_max):
+                        continue
+
+                    distances = []
+                    distances_move = []
+                    distances_stat = []
+
+                    distance = np.linalg.norm(future_point_pose - desired_pos)
+                    norm_distance = normalize(distance)
+                    distances.append(norm_distance)
+                    distances_move.append(norm_distance)
+
+                    distance = np.linalg.norm(future_point_pose - static_obj_glass)
+                    norm_distance = normalize(distance)
+                    distances.append(norm_distance)
+                    distances_stat.append(norm_distance)
+
+                    dist_array = np.array(distances)
+                    dist_array_move = np.array(distances_move)
+                    dist_array_stat = np.array(distances_stat)
+
+                    if np.any(dist_array_move < 0.05):
+                        obj_in_grip_per = 1
+
+                    reach_point = np.array([*distances, obj_in_grip_per])
 
                 if choice == 'exploration':
                     method = 'cur'
                     prediction = rnd.compute_curiosity(reach_point)
-                    #prediction = motivations.novelty(reach_point, points_list_poses)
                 elif choice == 'exploration_path':
                     method = 'nu'
-                    #prediction = motivations.novelty(reach_point, points_list_poses)
                     nov_number = motivations.novelty(reach_point, points_list_poses)
                     um_val = um_entropy.predict_entropy([reach_point])
                     prediction = predictor.predict(nov_number, um_val)
@@ -380,7 +395,7 @@ def main():
 
                 point_move_list.append(to_list)
 
-            #Checking if list is empty or no
+            # Check if the list is empty
             if not point_move_list:
                 print("Empty list")
                 rand_action = np.random.uniform(low=-1.0, high=1.0, size=4)
@@ -395,12 +410,23 @@ def main():
             for pole in vybrane_pole:
                 [x, y, z, gripp, prediction]=pole
                 prev_pos = observation["achieved_goal"]
-
-                observation, reward, terminated, truncated, info = env.step(np.array([x, y, z, gripp]))
+                
+                if change == True:
+                    ax, ay, az = R_inv @ np.array([x, y, z])
+                
+                if change == True:
+                    observation, reward, terminated, truncated, info = env.step(np.array([ax, ay, az, gripp]))
+                else:
+                    observation, reward, terminated, truncated, info = env.step(np.array([x, y, z, gripp]))
 
                 new_pos  = observation["achieved_goal"]
                 threshold = 1e-6
                 if np.linalg.norm(new_pos - prev_pos) > threshold:
+                    # prediction of the predefined (linear) world model vs. the executed motion
+                    check_pos = prev_pos + np.array([x, y, z]) * dt
+                    threshold_check = 0.05
+                    if np.linalg.norm(new_pos - check_pos) > threshold_check:
+                        fail_check += 1
                     distances = []
                     distances_move = []
                     distances_stat = []
@@ -437,13 +463,9 @@ def main():
                         ums_values_functions = um_entropy.predict_ums([reach_point_real])
                         best_um.append(ums_values_functions)
 
-                    # if choice == 'exploration':
-                    #     points_list_poses = np.append(points_list_poses, [reach_point_real], axis=0) #Add the expected point in the list, not just points of this looop
-                    #     if points_list_poses.shape[0] > 50:
-                    #         points_list_poses = np.delete(points_list_poses, 0, axis=0)
 
                     if choice == 'exploration_path':
-                        points_list_poses = np.append(points_list_poses, [reach_point_real], axis=0) #Add the expected point in the list, not just points of this looop
+                        points_list_poses = np.append(points_list_poses, [reach_point_real], axis=0)  # Add the expected point to the list, not just points of this loop
                         frust_number = motivations.compute_frustration(points_list_frustration, reach_point_real)
                         predictor.update_weights(frust_number)
                         points_list_frustration = np.append(points_list_frustration, [reach_point_real], axis=0)
@@ -458,6 +480,17 @@ def main():
                     loop_count.append(i)
                     if choice == 'exploration':
                         rnd.train_step(reach_point_real)
+
+                    action_t = torch.tensor(np.array([x, y, z]), dtype=torch.float32, device=device).unsqueeze(0)
+                    new_pos_norm = (new_pos - limits_min) / (limits_max - limits_min)
+                    new_state_t = torch.tensor(new_pos_norm , dtype=torch.float32, device=device).unsqueeze(0)
+
+                    pred_state_t = world_model(state_t, action_t)
+                    loss = criterion(pred_state_t, new_state_t)
+                    optimizer.zero_grad()
+                    loss.backward()
+                    optimizer.step()
+
                     break
 
                 else:
@@ -486,7 +519,7 @@ def main():
                         for q in range(len(data_file)):
                             position_data = np.where(data_file[q] < 0.05)[0]
                             position_reach = np.where(reach_point_real < 0.05)[0]
-                            if np.array_equal(position_data, position_reach): #and easy_count0 == easy_count1:
+                            if np.array_equal(position_data, position_reach):
                                 goal_in = True
                                 break
                     if goal_in == False:
@@ -529,7 +562,7 @@ def main():
                     model = entry.get('model', None)
                     break
             results_array.append([p, choice, i, model])
-        np.savetxt("cur_0.txt", results_array, fmt="%s")
+        np.savetxt("cur_wm_0.txt", results_array, fmt="%s")
 
         """Adding paths to existing goals"""
         json_manager = GoalManager(FILENAME)
@@ -561,7 +594,7 @@ def main():
         if choice != "exploration" and len(competence_for_goal)>=20:
             last = np.array(competence_for_goal[-1])
             zeros_count = np.sum(last == 0)
-            if zeros_count >= 15 and cp == 0: #Maybe change to 10
+            if zeros_count >= 15 and cp == 0:
                 rnd = RNDModule(input_size=size_perception_space)
                 remove_goal_from_txt(FILE, selected_goal)
                 remove_goal_from_txt(EXGOAL, selected_goal)
@@ -640,6 +673,11 @@ def main():
                     already_trained = already_trained[mask]
                 choice = 'exploration_path'
                 train_model = um_entropy.train_ensemble(perception_for_goal_) #Fitting the models!
+
+            # World-model switch: the predefined model is replaced by the learned model when
+            # its prediction fails (error > 0.05) in more than half of the steps of an episode
+            if (EPOCH_STEPS/2) < fail_check:
+                world_model_try = True
         
         observation, info = env.reset()
         p+=1

@@ -133,7 +133,6 @@ class GoalManager:
             if np.allclose(np.array(item['goal']), goal, atol=tolerance) and (item['competence'][-1] == 1):
                 collected_perception.append([np.array(pe) for pe in item['perception']])
                 collected_paths.append([np.array(pa) for pa in item['paths']])
-                #collected_competence.append([np.array(cp) for cp in item['competence']])
                 collected_competence.append(item['competence'])
                 collected_delta_competences.append(item['delta_competence'])
         return collected_perception, collected_paths, collected_competence, np.array(collected_delta_competences)
@@ -147,7 +146,6 @@ class GoalManager:
             if np.allclose(np.array(item['goal']), goal, atol=tolerance):
                 collected_perception.append([np.array(pe) for pe in item['perception']])
                 collected_paths.append([np.array(pa) for pa in item['paths']])
-                #collected_competence.append([np.array(cp) for cp in item['competence']])
                 collected_competence.append(item['competence'])
                 collected_delta_competences.append(item['delta_competence'])
         return collected_perception, collected_paths, collected_competence, np.array(collected_delta_competences)

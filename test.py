@@ -6,11 +6,6 @@ def test_random_frame_transform():
     R = Rot.random().as_matrix()
     R_inv = R.T  # inverse of rotation
 
-#     R = np.array([
-#     [0, 1, 0],
-#     [0, 0, 1],
-#     [1, 0, 0]
-# ])
 
     # Random 3D vector in [-1, 1]
     x = np.random.uniform(-1.0, 1.0, size=3)

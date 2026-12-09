@@ -13,7 +13,7 @@ def truncate_path(path, target_len):
 def flatten_path(path):
     return np.array(path).reshape(-1)
 
-# Načtení goal_vectors z Goals.txt
+# Load goal_vectors from Goals.txt
 goal_vectors = np.loadtxt("/home/citic_gii/my_intrinsic_motivation/data/Goals.txt")
 
 json_manager = GoalManager("/home/citic_gii/my_intrinsic_motivation/data/Data.json")
@@ -25,15 +25,15 @@ similar_goals_in_all_paths = []
 
 for i, goal_vec in enumerate(goal_vectors):
     if i == target_goal_index:
-        continue  # přeskoč aktuální cíl
+        continue  # skip the current goal
 
     found_in_all = True
     for path in paths:
         found = False
         for step in path:
-            # Porovnej podobnost pomocí rbf_kernel (vyšší = podobnější)
+            # Similarity via rbf_kernel (higher = more similar)
             similarity = rbf_kernel([step], [goal_vec])[0, 0]
-            if similarity > 0.9:  # nastav threshold podle potřeby
+            if similarity > 0.9:  # adjust the threshold as needed
                 found = True
                 break
         if not found:
@@ -44,8 +44,8 @@ for i, goal_vec in enumerate(goal_vectors):
         similar_goals_in_all_paths.append([i, similarity])
 
 if similar_goals_in_all_paths:
-    print("Podobné cíle, které se objevují v každé cestě:")
+    print("Similar goals that appear in every path:")
     for idx, sim in similar_goals_in_all_paths:
         print(f"Goal index: {idx} - Similarity: {sim:.4f}")
 else:
-    print("Žádný podobný cíl se neobjevuje ve všech cestách.")
+    print("No similar goal appears in all paths.")

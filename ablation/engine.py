@@ -1,7 +1,7 @@
 """
 Parametrised motivational engine for the IJRR ablation study.
 
-This is a faithful port of ``ijcr.py`` (goal-position change) and ``ijcr_wm.py``
+This is a faithful port of ``engine_goal_change.py`` (goal-position change) and ``engine_wm_change.py``
 (sensorimotor / world-model change) into ONE engine with:
 
   * three scenarios   : goal | wm | combined   (change applied at ``change_epoch``)
@@ -105,9 +105,9 @@ DEFAULTS = dict(
     fixed_train_successes=10,       # no_competence: train UM after K successful traces
     wm_trigger="episode_errors",    # 'episode_errors': switch when the predefined model's prediction error
                                     # exceeds wm_delta in more than half of the steps of an episode (as in
-                                    # ijcr_wm.py / wm.py) | 'error_window' (sliding window) | 'failure' (old)
+                                    # engine_wm_change.py / wm.py) | 'error_window' (sliding window) | 'failure' (old)
     wm_window=200, wm_delta=0.05, wm_ratio=0.5,
-    safety_filter="oracle",         # 'oracle' (as in ijcr_wm.py) | 'model'
+    safety_filter="oracle",         # 'oracle' (as in engine_wm_change.py) | 'model'
     keep_data=False,
 )
 
@@ -131,7 +131,7 @@ CSV_FIELDS = [
 
 
 # --------------------------------------------------------------------------------------
-# Helpers (vectorised versions of the functions in ijcr.py)
+# Helpers (vectorised versions of the functions in engine_goal_change.py)
 # --------------------------------------------------------------------------------------
 def normalize(d):
     return d / AREA_MAX_DISTANCE
@@ -425,7 +425,7 @@ def run(scenario, variant, seed, outdir, cfg):
             acts = np.random.uniform(-1, 1, size=(N, 3))
             if world_model_try:
                 if cfg["safety_filter"] == "oracle":
-                    # As in ijcr_wm.py the geometric filter uses the true mapping (R_inv) ...
+                    # As in engine_wm_change.py the geometric filter uses the true mapping (R_inv) ...
                     # DEVIATION: ... but only while the rotation is actually present (the
                     # original applied R_inv even if the switch happened before the change).
                     filt = robot_pos + (acts @ M_true.T) * dt

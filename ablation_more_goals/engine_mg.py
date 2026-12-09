@@ -13,10 +13,10 @@ Differences to ablation/engine.py
   * scenarios: 'goal' (target A moved behind the wall at change_epoch), 'wm' (actions rotated
     170-180 deg, identical to ablation/engine.py), 'combined' (both), 'none' (no change)
   * switching between exploration (goal discovery) and improvement (learning) uses the
-    exploration/improvement weights of the original ijcr.py (x_exploration = 60,
+    exploration/improvement weights of the original engine_goal_change.py (x_exploration = 60,
     x_improvement = 40, choose_motivation = softmax with scale 10). After every exploration
     epoch that discovers no new goal, 10 is moved from x_exploration to x_improvement.
-    In ijcr.py this choice was overridden ("improvement as soon as one goal exists"),
+    In engine_goal_change.py this choice was overridden ("improvement as soon as one goal exists"),
     which made multi-goal discovery impossible; here the override is only kept for the
     case without any known goal (improvement is impossible then).
 
@@ -101,11 +101,11 @@ DEFAULTS = dict(
     min_dc_entries=10,
     forget_zeros=15,                # forget goal if >= 15 failures in the last 20 attempts
     fixed_train_successes=10,       # no_competence: train UM after K successful traces
-    wm_trigger="failure",           # 'failure' (as in ijcr_wm.py) | 'error_window' (paper Eq. 1)
+    wm_trigger="failure",           # 'failure' (as in engine_wm_change.py) | 'error_window' (paper Eq. 1)
     wm_window=200, wm_delta=0.05, wm_ratio=0.5,
-    safety_filter="oracle",         # 'oracle' (as in ijcr_wm.py) | 'model'
+    safety_filter="oracle",         # 'oracle' (as in engine_wm_change.py) | 'model'
     keep_data=False,
-    x_exploration=60, x_improvement=40,   # initial motivation weights (as in ijcr.py)
+    x_exploration=60, x_improvement=40,   # initial motivation weights (as in engine_goal_change.py)
     x_step=10, softmax_scale=10,          # weight transfer per unsuccessful exploration epoch
     render=False,
 )
@@ -142,7 +142,7 @@ CSV_FIELDS = [
 
 
 # --------------------------------------------------------------------------------------
-# Helpers (vectorised versions of the functions in ijcr.py)
+# Helpers (vectorised versions of the functions in engine_goal_change.py)
 # --------------------------------------------------------------------------------------
 def normalize(d):
     return d / AREA_MAX_DISTANCE
@@ -377,7 +377,7 @@ def run(scenario, variant, seed, outdir, cfg):
 
     targets = TARGETS.copy()
     sel_t = None                      # index of the target of the selected goal
-    x_exploration = float(cfg["x_exploration"])   # ijcr.py motivation weights
+    x_exploration = float(cfg["x_exploration"])   # engine_goal_change.py motivation weights
     x_improvement = float(cfg["x_improvement"])
     env.unwrapped.goal = targets[0].copy()
 
@@ -455,7 +455,7 @@ def run(scenario, variant, seed, outdir, cfg):
             obj_in_grip = 0
             thats_the_goal = False
             if i == EPOCH_STEPS:
-                # ijcr.py: an exploration epoch without a new goal shifts weight to improvement
+                # engine_goal_change.py: an exploration epoch without a new goal shifts weight to improvement
                 if choice == "exploration" and not goal_found:
                     if x_exploration != 0:
                         x_exploration -= cfg["x_step"]
@@ -474,7 +474,7 @@ def run(scenario, variant, seed, outdir, cfg):
             acts = np.random.uniform(-1, 1, size=(N, 3))
             if world_model_try:
                 if cfg["safety_filter"] == "oracle":
-                    # As in ijcr_wm.py the geometric filter uses the true mapping (R_inv) ...
+                    # As in engine_wm_change.py the geometric filter uses the true mapping (R_inv) ...
                     # DEVIATION: ... but only while the rotation is actually present (the
                     # original applied R_inv even if the switch happened before the change).
                     filt = robot_pos + (acts @ M_true.T) * dt
@@ -694,7 +694,7 @@ def run(scenario, variant, seed, outdir, cfg):
 
         # ======================= choose next mode / goal ===================================
         data = load_goals(FILE)
-        # ijcr.py: choose_motivation(softmax([x_exploration, x_improvement] / 10))
+        # engine_goal_change.py: choose_motivation(softmax([x_exploration, x_improvement] / 10))
         logits = np.array([x_exploration, x_improvement]) / cfg["softmax_scale"]
         prob = np.exp(logits - logits.max())
         prob /= prob.sum()

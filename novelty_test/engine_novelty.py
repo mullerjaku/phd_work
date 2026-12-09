@@ -1,23 +1,23 @@
 """
 NOVELTY-ONLY BASELINE (copy of ablation/engine.py with one extra variant).
 
-Variant "novelty_only" reproduces ijcr_nov.py inside the unified engine, so it runs
+Variant "novelty_only" reproduces novelty_goal_change.py inside the unified engine, so it runs
 with the same protocol, seeds, goal sequence, rotation and logging (incl. wall
 collisions) as Full engine, SAC+HER and TD-MPC2. Differences from "full" (as in
-the diff ijcr.py -> ijcr_nov.py):
+the diff engine_goal_change.py -> novelty_goal_change.py):
   * exploration mode scores candidates by NOVELTY instead of RND curiosity,
   * exploration-path mode uses novelty only (no utility-model ensemble, no frustration),
   * novelty memory is updated in both exploration and exploration-path modes,
   * no RND, no learned world-model switching (predefined linear model only),
   * no utility-model ensemble selection: the UM is always Linear Regression (model 0),
-    as in all ijcr_nov.py logs (data_novelty/nov_*.txt, model column = 0).
+    as in all novelty_goal_change.py logs (data_novelty/nov_*.txt, model column = 0).
 All other logic (effectance, competence, goal selection, Utility-model mode,
 forgetting) is unchanged. Changes are marked with "# NOVELTY".
 
 Original docstring:
 Parametrised motivational engine for the IJRR ablation study.
 
-This is a faithful port of ``ijcr.py`` (goal-position change) and ``ijcr_wm.py``
+This is a faithful port of ``engine_goal_change.py`` (goal-position change) and ``engine_wm_change.py``
 (sensorimotor / world-model change) into ONE engine with:
 
   * three scenarios   : goal | wm | combined   (change applied at ``change_epoch``)
@@ -89,7 +89,7 @@ VARIANTS = {
     "no_um_selection": "Utility-model type chosen at random instead of the gradient-based selection score",
     "no_um_ensemble": "Exploration-path mode uses novelty only (no utility-model ensemble mean-std term)",
     "no_wm_switch": "Learned world model never activated (predefined linear model only)",
-    "novelty_only": "Novelty-only baseline (ijcr_nov.py): novelty in exploration and exploration-path modes, no RND, no UM ensemble, no frustration, no WM switch; UM = Linear Regression",  # NOVELTY
+    "novelty_only": "Novelty-only baseline (novelty_goal_change.py): novelty in exploration and exploration-path modes, no RND, no UM ensemble, no frustration, no WM switch; UM = Linear Regression",  # NOVELTY
     "novelty_only_svr": "Same as novelty_only, but the fixed UM is SVR (RBF) instead of Linear Regression",  # NOVELTY
     "novelty_only_gb": "Same as novelty_only, but the fixed UM is Gradient Boosting",  # NOVELTY
     "novelty_only_mlp": "Same as novelty_only, but the fixed UM is MLP",  # NOVELTY
@@ -124,9 +124,9 @@ DEFAULTS = dict(
     min_dc_entries=10,
     forget_zeros=15,                # forget goal if >= 15 failures in the last 20 attempts
     fixed_train_successes=10,       # no_competence: train UM after K successful traces
-    wm_trigger="failure",           # 'failure' (as in ijcr_wm.py) | 'error_window' (paper Eq. 1)
+    wm_trigger="failure",           # 'failure' (as in engine_wm_change.py) | 'error_window' (paper Eq. 1)
     wm_window=200, wm_delta=0.05, wm_ratio=0.5,
-    safety_filter="oracle",         # 'oracle' (as in ijcr_wm.py) | 'model'
+    safety_filter="oracle",         # 'oracle' (as in engine_wm_change.py) | 'model'
     keep_data=False,
 )
 
@@ -150,7 +150,7 @@ CSV_FIELDS = [
 
 
 # --------------------------------------------------------------------------------------
-# Helpers (vectorised versions of the functions in ijcr.py)
+# Helpers (vectorised versions of the functions in engine_goal_change.py)
 # --------------------------------------------------------------------------------------
 def normalize(d):
     return d / AREA_MAX_DISTANCE
@@ -444,7 +444,7 @@ def run(scenario, variant, seed, outdir, cfg):
             acts = np.random.uniform(-1, 1, size=(N, 3))
             if world_model_try:
                 if cfg["safety_filter"] == "oracle":
-                    # As in ijcr_wm.py the geometric filter uses the true mapping (R_inv) ...
+                    # As in engine_wm_change.py the geometric filter uses the true mapping (R_inv) ...
                     # DEVIATION: ... but only while the rotation is actually present (the
                     # original applied R_inv even if the switch happened before the change).
                     filt = robot_pos + (acts @ M_true.T) * dt
