@@ -1,0 +1,10 @@
+gymnasium==1.2.2
+gymnasium-robotics==1.4.1
+joblib==1.4.2
+matplotlib==3.10.0
+mujoco==3.4.0
+numpy==2.5.3
+scikit-learn==1.6.1
+scipy==1.18.1
+stable_baselines3==2.9.2
+torch

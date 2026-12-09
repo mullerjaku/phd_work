@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.pyc
+*.bak*
+
+# macOS
+.DS_Store
+
+# Generated data / models / results
+data/
+models/
+model_wm/
+data_novelty/
+data_deviation/
+ablation_results*/
+ablation_quick/
+full_goal_rerun*/
+fixed_controller/results/
+novelty_test/results*/
+novelty_test/quick/
+ablation_more_goals/results*/
+ablation_more_goals/quick/
+sac/sac_*/
+td_mpc2/results/
+td_mpc2/quick*/
+*.csv
+*.pkl
+*.pth
+nov_*.txt
+
+# Figures
+*.png
+*.pdf
+
+# Not part of the code
+Claude outputs/
