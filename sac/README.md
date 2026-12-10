@@ -1,59 +1,58 @@
 # SAC + RND baseline
 
-Model-free RL baseline (Soft Actor-Critic s RND curiosity) postavený tak, aby měl **stejný protokol a stejné informace** jako motivační engine. Odpovídá na požadavek recenzentů na srovnání s recentním RL a s intrinsickou motivací v deep RL.
+Model-free RL baseline (Soft Actor-Critic with RND curiosity) built to have **the same protocol and the same information** as the motivational engine. It provides a comparison with recent deep RL and with intrinsic motivation in deep RL.
 
-## Spuštění (z kořenové složky repozitáře)
+## Running (from the repository root)
 
 ```bash
-pip install stable-baselines3        # jediná nová závislost
+pip install stable-baselines3        # the only additional dependency
 
-python sac/run_sac.py --quick        # rychlý test: 2 seedy, 30 epoch -> sac/sac_quick/
-python sac/run_sac.py --workers 8    # 2 varianty x 3 scénáře x 20 seedů -> sac/sac_results/
+python sac/run_sac.py --quick        # quick test: 2 seeds, 30 epochs -> sac/sac_quick/
+python sac/run_sac.py --workers 8    # 2 variants x 3 scenarios x 20 seeds -> sac/sac_results/
 ```
 
-Výsledky se ukládají do `sac/sac_results/<scénář>/<varianta>/seed_xxx/` (rychlý test do `sac/sac_quick/`). Složka ablation se nemění. Runner je resumable stejně jako `run_ablation.py`.
+Results are written to `sac/sac_results/<scenario>/<variant>/seed_xxx/` (the quick test to `sac/sac_quick/`). The `ablation/` folder is not modified. The runner is resumable, the same as `run_ablation.py`.
 
-## Co je stejné jako u enginu
+## What is the same as in the engine
 
-| | Motivační engine | SAC + RND |
+| | Motivational engine | SAC + RND |
 |---|---|---|
-| Prostředí | FetchReach-v4 s fyzickými stěnami (tvůj XML) | stejné, vytvořené funkcí `ablation.engine.make_env` |
-| Epizoda | 1 epocha, max. 200 kroků | stejné (199 akcí, při neúspěchu se zaloguje 200) |
-| Cíle | náhodná poloha v každé epoše | **stejná sekvence cílů** pro stejný seed |
-| Změna v epoše 100 | přesun cíle za stěnu, rotace akcí nebo obojí | stejné, **stejná rotace** pro stejný seed |
-| Vnímání | [d_cíl, d_sklenice, dosaženo] | stejné (+ poloha chapadla, viz níže) |
-| Souřadnice cíle | ne | ne |
-| Odměna | žádná, jen efektance (událost „dosaženo“) | řídká: −1 za každý krok, 0 při dosažení cíle (epizoda končí) |
-| Intrinsická motivace | RND, novelty, frustrace… | RND (stejná třída `RNDModule`) se stejným vstupem |
-| Rozpočet interakcí | 200 epoch, učí se online | stejný |
-| Bezpečnostní filtr | kandidáti protínající stěnu nebo mimo prostor se nevyberou | stejný test, akce se neprovede a dostane odměnu −1 |
-| Metriky | kroky, úspěšnost, průniky do stěn… | stejný formát `epochs.csv` (+ sloupec `blocked`) |
+| Environment | FetchReach-v4 with physical walls (`assets/fetch/`) | the same, created by `ablation.engine.make_env` |
+| Episode | 1 epoch, max. 200 steps | the same (199 actions; 200 is logged on failure) |
+| Goals | random position in each epoch | **the same goal sequence** for the same seed |
+| Change at epoch 100 | goal moves behind the wall, action rotation, or both | the same, **the same rotation** for the same seed |
+| Perception | [d_goal, d_glass, reached] | the same (+ gripper position, see below) |
+| Goal coordinates | no | no |
+| Reward | none, only effectance (the "reached" event) | sparse: −1 per step, 0 when the goal is reached (the episode ends) |
+| Intrinsic motivation | RND, novelty, frustration, ... | RND (the same `RNDModule` class) with the same input |
+| Interaction budget | 200 epochs, online learning | the same |
+| Safety filter | candidates that cross a wall or leave the workspace are not selected | the same test; the action is not executed and gets reward −1 |
+| Metrics | steps, success rate, wall penetrations, ... | the same `epochs.csv` format (+ `blocked` column) |
 
-## Varianty
+## Variants
 
-- `sac_rnd`: učí se online po celých 200 epoch. Je to adaptivní RL baseline.
-- `sac_rnd_frozen`: učí se jen do epochy 100, pak je politika zmrazená a deterministická. Odpovídá „předtrénovanému kontroléru“ po vzoru Moon et al. (2026), který se po změně už nedoučuje.
+- `sac_rnd`: learns online for all 200 epochs. This is the adaptive RL baseline.
+- `sac_rnd_frozen`: learns only until epoch 100, then the policy is frozen and deterministic. It corresponds to a "pre-trained controller" in the style of Moon et al. (2026), which does not keep learning after the change.
 
-## Rozdíly, které je potřeba uvést v článku
+## Differences from the engine
 
-1. **Poloha chapadla ve vstupu (`obs=pos+perception`).** Engine zná svou polohu, protože ji world model potřebuje k predikci dalších stavů. Ze samotných vzdáleností navíc nejde určit směr pohybu, takže SAC dostává polohu chapadla (normalizovanou na pracovní prostor) a posledních 3 snímků vnímání, ze kterých si směr k cíli odvodí. Striktní varianta jen se vzdálenostmi: `--set obs=perception`.
-2. **Prospekce.** Engine vyhodnocuje vnímání *hypotetických* budoucích poloh (1000 kandidátů přes world model). Model-free SAC tuto schopnost ze své podstaty nemá. Je to rozdíl architektur, ne informací, a je to legitimní součást srovnání.
-3. **Bezpečnostní filtr je stejný jako v enginu.** Akce, u které úsečka z koncového efektoru do predikovaného bodu (poloha + akce · dt) protne stěnu nebo bod leží mimo pracovní prostor, se **neprovede**. Krok se spotřebuje, robot zůstane stát a akce dostane nejhorší odměnu (`r_block` = −1, bez RND bonusu), takže se ji SAC naučí nenavrhovat. Predikce používá **skutečné mapování akcí** (`safety_filter=oracle`, výchozí): po změně WM se rotace v testu zohlední, takže akce do stěny se pozná správně i po změně. Agent o rotaci neví, jen za akci do stěny dostane −1. Je to přísnější než engine, který po změně používal do přepnutí WM nepřesnou lineární predikci. Varianta `linear` počítá s neotočenou akcí jako engine před přepnutím, `none` filtr vypne. Pokud je robot už mimo pracovní prostor, kontroluje se jen stěna, aby se mohl vrátit (engine to řeší nefiltrovanou náhradní akcí). Počet zablokovaných akcí je v `epochs.csv` ve sloupci `blocked`.
-4. **Hyperparametry** jsou výchozí podle stable-baselines3 (gamma = 0.98 jako v RL Zoo pro Fetch, `learning_starts` = 1000 kroků). RND bonus je normalizovaný klouzavou směrodatnou odchylkou, váha β = 0.01. (První verze s odměnou +1 za cíl a β = 0.1 se naučila cíli vyhýbat, protože dosažení cíle ukončilo přísun kladného RND bonusu.) Všechno jde změnit přes `--set`, například `--set beta_rnd=0.05 learning_starts=500`.
+1. **Gripper position in the input (`obs=pos+perception`).** The engine knows its position because the world model needs it to predict the next states. The direction of motion also cannot be derived from distances alone, so SAC receives the gripper position (normalised to the workspace) and the last 3 perception frames, from which it can infer the direction to the goal. The strict variant with distances only: `--set obs=perception`.
+2. **Prospection.** The engine evaluates the perception of *hypothetical* future positions (1000 candidates through the world model). Model-free SAC does not have this ability by design. This is a difference in architecture, not in information, and it is a legitimate part of the comparison.
+3. **The safety filter is the same as in the engine.** An action whose segment from the end effector to the predicted point (position + action · dt) crosses a wall, or whose point lies outside the workspace, is **not executed**. The step is used up, the robot stays in place and the action gets the worst reward (`r_block` = −1, without the RND bonus), so SAC learns not to propose it. The prediction uses the **true action mapping** (`safety_filter=oracle`, default): after the WM change the rotation is taken into account in the test, so an action into the wall is detected correctly even after the change. The agent does not know about the rotation, it only gets −1 for an action into the wall. This is stricter than the engine, which used the inaccurate linear prediction after the change until the WM switch. The `linear` option assumes the unrotated action like the engine before the switch, `none` turns the filter off. If the robot is already outside the workspace, only the wall is checked so that it can return (the engine handles this with an unfiltered fallback action). The number of blocked actions is in the `blocked` column of `epochs.csv`.
+4. **Hyperparameters** are the stable-baselines3 defaults (gamma = 0.98 as in RL Zoo for Fetch, `learning_starts` = 1000 steps). The RND bonus is normalised by a running standard deviation, weight β = 0.01. (A first version with reward +1 for the goal and β = 0.1 learned to avoid the goal, because reaching it stopped the flow of positive RND bonus.) Everything can be changed with `--set`, e.g. `--set beta_rnd=0.05 learning_starts=500`.
 
+### Blocked actions: `block_mode`
 
-### Zablokované akce: `block_mode`
+- `shield` (default): when the proposed action leads into a wall or outside the workspace, the **closest admissible action** among 1000 random candidates is executed (similar to the engine, which always executes an admissible candidate) and the agent additionally gets the penalty `r_shield` = −1. The robot therefore cannot get stuck at the wall.
+- `stay` (original behaviour, used in earlier runs): the action is not executed and the robot stays in place. The policy then often keeps proposing the same blocked action and the robot gets stuck at the wall (after the rotation up to 160 of 200 steps per epoch).
+- For SAC + HER the penalty is stored with the transition (`copy_info_dict=True`), so it also applies to relabelled goals.
 
-- `shield` (výchozí od této verze): když navržená akce vede do stěny nebo mimo pracovní prostor, provede se **nejbližší platná akce** z 1000 náhodných kandidátů (podobně jako engine vždy provede platného kandidáta) a agent dostane navíc penalizaci `r_shield` = −1. Robot se tak nemůže zaseknout u stěny.
-- `stay` (původní chování, použité v `sac/sac_results` a starších rychlých testech): akce se neprovede a robot zůstane stát. Politika pak často navrhuje stále stejnou zablokovanou akci a robot u stěny uvízne (po rotaci až 160 ze 200 kroků za epochu).
-- U SAC + HER se penalizace ukládá s přechodem (`copy_info_dict=True`), takže platí i pro přepsané cíle.
+## Testing
 
-## Testování
-
-Protokol a logování jsem ověřil na mock prostředí s náhodnou politikou:
+The protocol and logging can be checked on a mock environment with a random policy:
 
 ```bash
 ABL_MOCK=1 python sac/run_sac.py --quick --policy random
 ```
 
-Samotnou část SAC (stable-baselines3) jsem kvůli blokovanému PyPI vyzkoušet nemohl. Nejdřív proto spusť `--quick`; případná chyba je v `sac/sac_quick/<scénář>/sac_rnd/seed_000/log.txt`.
+Run `--quick` first; any error is reported in `sac/sac_quick/<scenario>/sac_rnd/seed_000/log.txt`.
