@@ -24,6 +24,7 @@ sac/sac_*/
 td_mpc2/results/
 td_mpc2/quick*/
 *.csv
+!results/*.csv
 *.pkl
 *.pth
 nov_*.txt

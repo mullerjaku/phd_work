@@ -1,0 +1,14 @@
+condition,method,success_first20_pct_median,success_first20_pct_q25,success_first20_pct_q75,post_change_success_pct_median,post_change_success_pct_q25,post_change_success_pct_q75,recovered_runs,n_runs,recovery_time_epochs_median,recovery_time_epochs_q25,recovery_time_epochs_q75,final_length_steps_median,final_length_steps_q25,final_length_steps_q75
+goal_relocation,Full architecture,98,79,100,99,92,100,20,20,0,0,6,14,14,16
+goal_relocation,Fixed reaching controller,0,0,0,0,0,0,0,20,,,,200,200,200
+goal_relocation,Novelty-only,75,59,86,94,78,97,20,20,6,2,11,13,13,14
+goal_relocation,SAC+HER,28,4,65,64,43,86,17,20,12,5,34,19,16,48
+goal_relocation,TD-MPC2,78,64,85,92,87,94,20,20,6,4,9,13,13,14
+mapping_change,Full architecture,90,80,95,97,93,99,20,20,2,1,4,6,5,6
+mapping_change,Fixed reaching controller,0,0,5,2,1,4,0,20,,,,200,200,200
+mapping_change,SAC+HER,0,0,5,2,2,4,0,20,,,,200,200,200
+mapping_change,TD-MPC2,0,0,5,23,18,27,10,20,82,63,86,88,20,159
+combined_change,Full architecture,90,79,95,98,87,99,20,20,2,1,3,17,16,18
+combined_change,Fixed reaching controller,0,0,0,0,0,0,0,20,,,,200,200,200
+combined_change,SAC+HER,0,0,0,0,0,2,3,20,48,47,58,200,200,200
+combined_change,TD-MPC2,30,19,50,84,79,88,20,20,14,11,19,16,14,19
