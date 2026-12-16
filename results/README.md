@@ -29,21 +29,23 @@ episode lasts 200 steps.
 
 | Condition | Method | Success, first 20 episodes (%) | Post-change success (%) | Recovered runs | Recovery time (epochs) | Final length (steps) |
 |---|---|---|---|---|---|---|
-| Goal relocation | Full architecture | 98 [79–100] | 99 [92–100] | 20/20 | 0 [0–6] | 14 [14–16] |
+| Goal relocation | Full architecture | 95 [90–100] | 99 [94–100] | 20/20 | 1 [0–3] | 14 [13–14] |
 | | Fixed reaching controller | 0 [0–0] | 0 [0–0] | 0/20 | – | 200 [200–200] |
 | | Novelty-only | 75 [59–86] | 94 [78–97] | 20/20 | 6 [2–11] | 13 [13–14] |
 | | SAC+HER | 28 [4–65] | 64 [43–86] | 17/20 | 12 [5–34] | 19 [16–48] |
 | | TD-MPC2 | 78 [64–85] | 92 [87–94] | 20/20 | 6 [4–9] | 13 [13–14] |
-| Mapping change | Full architecture | 90 [80–95] | 97 [93–99] | 20/20 | 2 [1–4] | 6 [5–6] |
+| Mapping change | Full architecture | 75 [64–85] | 93 [87–97] | 20/20 | 4 [2–10] | 6 [5–6] |
 | | Fixed reaching controller | 0 [0–5] | 2 [1–4] | 0/20 | – | 200 [200–200] |
 | | SAC+HER | 0 [0–5] | 2 [2–4] | 0/20 | – | 200 [200–200] |
 | | TD-MPC2 | 0 [0–5] | 23 [18–27] | 10/20 | 82 [63–86] | 88 [20–159] |
-| Combined change | Full architecture | 90 [79–95] | 98 [87–99] | 20/20 | 2 [1–3] | 17 [16–18] |
+| Combined change | Full architecture | 75 [70–86] | 94 [91–96] | 20/20 | 4 [2–9] | 16 [15–17] |
 | | Fixed reaching controller | 0 [0–0] | 0 [0–0] | 0/20 | – | 200 [200–200] |
 | | SAC+HER | 0 [0–0] | 0 [0–2] | 3/20 | 48 [47–58] | 200 [200–200] |
 | | TD-MPC2 | 30 [19–50] | 84 [79–88] | 20/20 | 14 [11–19] | 16 [14–19] |
 
-The novelty-only baseline is evaluated under goal relocation only.
+The novelty-only baseline is evaluated under goal relocation only. The full architecture uses the
+world-model switch described in the paper (prediction error of the predefined model above
+δ = 0.05 in more than half of the steps of an episode).
 
 ## 2. Component-analysis results (ablations)
 
@@ -67,3 +69,8 @@ The novelty-only baseline is evaluated under goal relocation only.
 
 The single-model-class variants (linear regression, SVR, MLP, gradient boosting only) are evaluated
 under goal relocation only; the fixed-WM variant is evaluated under the mapping change only.
+
+The component analysis was run with an earlier version of the world-model switch, triggered by task
+failures instead of prediction errors. All variants in this table, including the reference full
+architecture, use this version, so the comparison between them is unaffected; the full-architecture
+row therefore differs from the one in Section 1.
