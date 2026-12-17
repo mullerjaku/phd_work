@@ -92,7 +92,7 @@ The decision logic is ported line by line. Only the following points differ (mar
 
 - **Interest:** the paper gives w = (0.5, 0.25, 0.1) and Int = w1·Nov **−** w2·ΔC + w3·(1−Div) with softmax + ε selection (Eq. 12). The code uses (0.5, 0.5, 0.1), **+**ΔC and argmax with ε-greedy.
 - **Frustration:** the paper gives initial weights 0.3/0.7, the code starts at 0.0/1.0.
-- **WM switching:** the paper describes Eq. 1 (window N = 200, error share > 0.5). `engine_wm_change.py` switches after the **first failed** episode with `reached_last == 0` and never switches back. The engine supports both: `--set wm_trigger=error_window`. The default is the behaviour of the code.
+- **WM switching:** default `wm_trigger=episode_errors`, as described in the paper: the predefined model is replaced by the learned one when its prediction error exceeds `wm_delta = 0.05` in more than half of the steps of an episode (`EPOCH_STEPS / 2 = 100`), as in `engine_wm_change.py`. Alternatives: `--set wm_trigger=error_window` (sliding window of `wm_window` steps) and `--set wm_trigger=failure` (earlier version: switch after a failed episode).
 - **Safety:** the collision filter is not model-independent. Before the switch it uses the linear prediction, which is wrong after the rotation, and after the switch the ground-truth rotation (oracle). If no candidate passes, a random unfiltered action is executed. The `collisions_post` and `unfiltered_post` metrics quantify this.
 - The original scripts run 500 epochs with the change at epoch 150, the paper uses 200/100. The engine uses 200/100.
 

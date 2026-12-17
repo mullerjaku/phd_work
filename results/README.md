@@ -1,7 +1,8 @@
 # Full results
 
 Complete results of the simulation experiments (FetchReach with walls, perturbation at epoch 100,
-200 epochs, 20 runs per method/variant and condition). The paper reports a summary of these values
+200 epochs, 20 runs per method/variant and condition, all with the prediction-error
+world-model switch described in the paper). The paper reports a summary of these values
 in Tables "Adaptation after the perturbation" (`tab:adaptation_summary`) and "Contribution of the
 components" (`tab:ablation_summary`).
 
@@ -51,26 +52,21 @@ world-model switch described in the paper (prediction error of the predefined mo
 
 | Condition | Variant | Steps before change | Steps after change | Post-change success (%) | Recovered runs | Recovery time (epochs) |
 |---|---|---|---|---|---|---|
-| Goal relocation | Full architecture | 8 [5–13] | 19 [14–41] | 99 [92–100] | 20/20 | 0 [0–6] |
-| | Random initial exploration | 23 [17–36] | 24 [18–34] | 98 [92–100] | 19/20 | 3 [0–6] |
-| | Fixed novelty–utility weights | 6 [5–9] | 17 [14–30] | 100 [93–100] | 20/20 | 0 [0–3] |
-| | Random UM selection | 8 [6–11] | 20 [15–24] | 99 [97–100] | 20/20 | 1 [0–3] |
-| | No ensemble utility | 85 [72–88] | 120 [98–135] | 69 [61–79] | 19/20 | 29 [19–40] |
-| | Linear regression only | 6 [5–6] | 15 [14–21] | 100 [99–100] | 20/20 | 0 [0–2] |
-| | SVR only | 11 [8–18] | 21 [18–42] | 99 [92–99] | 20/20 | 1 [1–2] |
-| | MLP only | 9 [7–13] | 26 [18–40] | 98 [96–100] | 20/20 | 1 [0–2] |
-| | Gradient boosting only | 15 [11–31] | 82 [70–94] | 77 [70–81] | 20/20 | 18 [12–28] |
-| Mapping change | Full architecture | 8 [5–13] | 13 [9–20] | 97 [93–99] | 20/20 | 2 [1–4] |
-| | Random initial exploration | 23 [17–36] | 11 [10–12] | 98 [97–99] | 20/20 | 2 [1–3] |
-| | Fixed novelty–utility weights | 6 [5–9] | 11 [10–14] | 98 [97–99] | 20/20 | 2 [1–4] |
-| | Random UM selection | 8 [6–11] | 10 [8–13] | 98 [97–99] | 20/20 | 1 [1–2] |
-| | No ensemble utility | 85 [72–88] | 78 [59–86] | 70 [66–78] | 20/20 | 25 [12–59] |
-| | Fixed predefined WM | 7 [5–14] | 197 [196–199] | 4 [3–5] | 0/20 | – |
+| Goal relocation | Full architecture | 7 [5–14] | 17 [13–26] | 99 [94–100] | 20/20 | 1 [0–3] |
+|  | Random initial exploration | 20 [16–34] | 39 [15–71] | 90 [76–99] | 20/20 | 3 [0–9] |
+|  | Fixed novelty–utility weights | 6 [5–8] | 17 [14–27] | 99 [93–100] | 19/20 | 0 [0–4] |
+|  | Random UM selection | 8 [6–10] | 14 [14–24] | 100 [96–100] | 20/20 | 0 [0–1] |
+|  | No ensemble utility | 67 [49–71] | 137 [103–144] | 58 [52–74] | 20/20 | 27 [6–45] |
+|  | Linear regression only | 6 [5–6] | 14 [14–46] | 100 [89–100] | 20/20 | 0 [0–3] |
+|  | SVR only | 14 [10–26] | 39 [24–54] | 90 [85–96] | 19/20 | 3 [1–8] |
+|  | MLP only | 10 [8–13] | 18 [14–27] | 98 [94–100] | 20/20 | 2 [0–6] |
+|  | Gradient boosting only | 11 [9–18] | 60 [51–67] | 83 [81–88] | 20/20 | 16 [8–21] |
+| Mapping change | Full architecture | 7 [5–14] | 20 [13–35] | 93 [87–97] | 20/20 | 4 [2–10] |
+|  | Random initial exploration | 20 [16–34] | 28 [18–45] | 90 [81–94] | 20/20 | 9 [5–17] |
+|  | Fixed novelty–utility weights | 6 [5–8] | 18 [11–42] | 94 [83–98] | 20/20 | 6 [2–18] |
+|  | Random UM selection | 8 [6–10] | 14 [12–18] | 96 [96–98] | 20/20 | 2 [2–7] |
+|  | No ensemble utility | 67 [49–71] | 86 [79–90] | 66 [64–69] | 17/20 | 13 [3–35] |
+|  | Fixed predefined WM | 7 [5–14] | 197 [196–199] | 4 [3–5] | 0/20 | – |
 
 The single-model-class variants (linear regression, SVR, MLP, gradient boosting only) are evaluated
 under goal relocation only; the fixed-WM variant is evaluated under the mapping change only.
-
-The component analysis was run with an earlier version of the world-model switch, triggered by task
-failures instead of prediction errors. All variants in this table, including the reference full
-architecture, use this version, so the comparison between them is unaffected; the full-architecture
-row therefore differs from the one in Section 1.

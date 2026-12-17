@@ -101,7 +101,9 @@ DEFAULTS = dict(
     min_dc_entries=10,
     forget_zeros=15,                # forget goal if >= 15 failures in the last 20 attempts
     fixed_train_successes=10,       # no_competence: train UM after K successful traces
-    wm_trigger="failure",           # 'failure' (as in engine_wm_change.py) | 'error_window' (paper Eq. 1)
+    wm_trigger="episode_errors",    # 'episode_errors': switch when the predefined model's prediction error
+                                    # exceeds wm_delta in more than half of the steps of an episode (paper,
+                                    # as in ablation/engine.py) | 'error_window' (sliding window) | 'failure' (old)
     wm_window=200, wm_delta=0.05, wm_ratio=0.5,
     safety_filter="oracle",         # 'oracle' (as in engine_wm_change.py) | 'model'
     keep_data=False,
@@ -777,6 +779,11 @@ def run(scenario, variant, seed, outdir, cfg):
                 ens_fitted = hasattr(um_entropy.models[0], "coef_")
                 if not ens_fitted:
                     fallbacks += 1
+
+        # ---- world-model switch on prediction failure of the predefined model (as in ablation/engine.py)
+        if (cfg["wm_trigger"] == "episode_errors" and variant != "no_wm_switch" and not world_model_try
+                and np.sum(np.asarray(ep_lin) > cfg["wm_delta"]) > EPOCH_STEPS / 2):
+            world_model_try = True
 
         observation, info = env.reset()
         p += 1
