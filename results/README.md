@@ -70,3 +70,19 @@ world-model switch described in the paper (prediction error of the predefined mo
 
 The single-model-class variants (linear regression, SVR, MLP, gradient boosting only) are evaluated
 under goal relocation only; the fixed-WM variant is evaluated under the mapping change only.
+
+## 3. Unfiltered fallback actions of the full architecture
+
+When no candidate action passes the safety filter, the architecture executes an unfiltered random
+action (see the paper, section on safety). Number of such actions per run (median [IQR] over 20 runs),
+split by the phase of the run; the switch is the first epoch in which the learned world model is active.
+
+| Condition | Total per run | Before the change (epochs 0–99) | Between change and switch | After the switch | Share between change and switch (all runs) |
+|---|---|---|---|---|---|
+| Goal relocation | 4.5 [3–23] | 0 [0–0] | – (no switch; after the change: 4 [3–23]) | – | – (98 % after the change) |
+| Mapping change | 306.5 [174–711] | 0 [0–0] | 306.5 [174–711] | 0 [0–0] | 100 % |
+| Combined change | 261.5 [180–598] | 0 [0–0] | 233.5 [174–587] | 12 [7–21] | 97 % |
+
+Computed from the column `empty_steps` of the per-run logs (`epochs.csv`) and the column
+`wm_active` for the switch.
+
