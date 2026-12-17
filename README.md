@@ -25,6 +25,7 @@ The simulation uses **FetchReach-v4** (gymnasium-robotics, MuJoCo) with physical
 | `fixed_controller/` | Classical fixed reaching controller (no learning) |
 | `assets/fetch/` | Modified FetchReach MuJoCo XML files with the walls |
 | `install_walls.py` | Installs the XML files with walls into the installed gymnasium-robotics package |
+| `figures/` | Self-contained scripts for the result figures of the paper (data embedded), see [`figures/README.md`](figures/README.md) |
 | `results/` | Full results of the simulation experiments (adaptation and component analysis, medians with interquartile ranges), see [`results/README.md`](results/README.md) |
 
 ## Installation
