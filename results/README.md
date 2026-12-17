@@ -44,7 +44,9 @@ episode lasts 200 steps.
 | | SAC+HER | 0 [0–0] | 0 [0–2] | 3/20 | 48 [47–58] | 200 [200–200] |
 | | TD-MPC2 | 30 [19–50] | 84 [79–88] | 20/20 | 14 [11–19] | 16 [14–19] |
 
-The novelty-only baseline is evaluated under goal relocation only. The full architecture uses the
+The novelty-only baseline is evaluated under goal relocation only. Its runs come from the earlier
+novelty-based system, in which the goal was relocated at epoch 150; epochs 100–149 are removed so that
+the change is aligned with epoch 100. The full architecture uses the
 world-model switch described in the paper (prediction error of the predefined model above
 δ = 0.05 in more than half of the steps of an episode).
 
